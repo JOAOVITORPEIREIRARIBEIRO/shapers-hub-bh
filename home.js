@@ -435,12 +435,16 @@ function renderFrentesGrid() {
 
 // 4. Escutar Mural em tempo real
 let muralInitialized = false;
+let pendingTaskIdFromUrl = new URLSearchParams(window.location.search).get(
+  "task",
+);
 
 function listenToMural() {
   const q = query(collection(db, "mural"), orderBy("createdAt", "desc"));
   onSnapshot(
     q,
     (snapshot) => {
+      const isFirstSnapshot = !muralInitialized;
       if (muralInitialized) {
         snapshot.docChanges().forEach((change) => {
           if (change.type === "added") {
@@ -454,7 +458,12 @@ function listenToMural() {
       allTasks = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderMural();
       renderFrentesGrid();
-      if (currentView === "detalhes" && selectedTaskId) {
+      if (isFirstSnapshot && pendingTaskIdFromUrl) {
+        const targetId = pendingTaskIdFromUrl;
+        pendingTaskIdFromUrl = null;
+        history.replaceState(null, "", window.location.pathname);
+        openTaskDetails(targetId);
+      } else if (currentView === "detalhes" && selectedTaskId) {
         openTaskDetails(selectedTaskId);
       }
       markInitialLoaded("mural");
@@ -924,22 +933,43 @@ function notifyNewMuralTask(task, taskId) {
 
   const title = `Novo aviso • ${task.frente || "Geral"}`;
   const body = `${task.title || "Nova tarefa"} — por ${task.author || "Admin"}`;
+  const options = {
+    body,
+    icon: "./icon-192.png",
+    badge: "./icon-192.png",
+    tag: `mural-${taskId}`,
+    vibrate: [150, 80, 150],
+    data: { taskId, url: "./home.html" },
+  };
 
-  try {
-    const notif = new Notification(title, {
-      body,
-      icon: "./favicon.svg",
-      badge: "./favicon.svg",
-      tag: `mural-${taskId}`,
-    });
+  const showFallbackNotification = () => {
+    try {
+      const notif = new Notification(title, options);
+      notif.onclick = () => {
+        window.focus();
+        openTaskDetails(taskId);
+        notif.close();
+      };
+    } catch (err) {
+      console.error("Erro ao disparar notificação nativa (fallback):", err);
+    }
+  };
 
-    notif.onclick = () => {
-      window.focus();
-      openTaskDetails(taskId);
-      notif.close();
-    };
-  } catch (err) {
-    console.error("Erro ao disparar notificação nativa:", err);
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        if (reg && typeof reg.showNotification === "function") {
+          return reg.showNotification(title, options);
+        }
+        showFallbackNotification();
+        return undefined;
+      })
+      .catch((err) => {
+        console.warn("Falha no showNotification via SW, usando fallback:", err);
+        showFallbackNotification();
+      });
+  } else {
+    showFallbackNotification();
   }
 }
 
@@ -970,6 +1000,12 @@ updateDeviceNotifUI();
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch((err) => {
     console.warn("Falha ao registrar Service Worker:", err);
+  });
+
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (event.data?.type === "OPEN_TASK" && event.data.taskId) {
+      openTaskDetails(event.data.taskId);
+    }
   });
 }
 
