@@ -52,6 +52,9 @@ let isAdmin = false;
 let allTasks = [];
 let allFrentes = [];
 let allNotifications = [];
+let allShapers = [];
+let selectedNotifIds = new Set();
+let adminMembersFilter = "Todas";
 let activeFrente = "Todas";
 let activeStatus = null; // null | "pending" | "urgent" | "done"
 let currentView = "inicio";
@@ -179,6 +182,8 @@ onAuthStateChanged(auth, async (user) => {
     btnNewTaskDesktop?.classList.remove("hidden");
     btnOpenNewFrente?.classList.remove("hidden");
     $("profile-role-badge")?.classList.remove("hidden");
+    $("admin-members-panel")?.classList.remove("hidden");
+    listenToShapers();
   }
 
   applyProfileToUI();
@@ -366,6 +371,11 @@ function renderFrenteControls() {
       .join("");
     if (options.includes(prev)) taskFrenteSelect.value = prev;
   }
+
+  if (isAdmin) {
+    renderAdminMembersFilterOptions();
+    renderAdminMembersPanel();
+  }
 }
 
 function renderFrentesGrid() {
@@ -439,6 +449,18 @@ let pendingTaskIdFromUrl = new URLSearchParams(window.location.search).get(
   "task",
 );
 
+function hasTaskContentChanged(oldTask, newTask) {
+  if (!oldTask) return false;
+  return (
+    (oldTask.title || "") !== (newTask.title || "") ||
+    (oldTask.description || "") !== (newTask.description || "") ||
+    (oldTask.frente || "") !== (newTask.frente || "") ||
+    (oldTask.priority || "") !== (newTask.priority || "") ||
+    (oldTask.deadline || "") !== (newTask.deadline || "") ||
+    (oldTask.link || "") !== (newTask.link || "")
+  );
+}
+
 function listenToMural() {
   const q = query(collection(db, "mural"), orderBy("createdAt", "desc"));
   onSnapshot(
@@ -449,6 +471,12 @@ function listenToMural() {
         snapshot.docChanges().forEach((change) => {
           if (change.type === "added") {
             notifyNewMuralTask(change.doc.data(), change.doc.id);
+          } else if (change.type === "modified") {
+            const oldTask = allTasks.find((t) => t.id === change.doc.id);
+            const newTask = change.doc.data();
+            if (hasTaskContentChanged(oldTask, newTask)) {
+              notifyNewMuralTask(newTask, change.doc.id, { isUpdate: true });
+            }
           }
         });
       } else {
@@ -919,7 +947,7 @@ function updateDeviceNotifUI() {
   }
 }
 
-function notifyNewMuralTask(task, taskId) {
+function notifyNewMuralTask(task, taskId, { isUpdate = false } = {}) {
   if (
     typeof Notification === "undefined" ||
     Notification.permission !== "granted"
@@ -931,13 +959,17 @@ function notifyNewMuralTask(task, taskId) {
     : [];
   if (muted.includes(task.frente)) return;
 
-  const title = `Novo aviso • ${task.frente || "Geral"}`;
-  const body = `${task.title || "Nova tarefa"} — por ${task.author || "Admin"}`;
+  const title = isUpdate
+    ? `Tarefa atualizada • ${task.frente || "Geral"}`
+    : `Novo aviso • ${task.frente || "Geral"}`;
+  const body = isUpdate
+    ? `${task.title || "Tarefa"} — atualizado por ${task.author || "Admin"}`
+    : `${task.title || "Nova tarefa"} — por ${task.author || "Admin"}`;
   const options = {
     body,
     icon: "./icon-192.png",
     badge: "./icon-192.png",
-    tag: `mural-${taskId}`,
+    tag: isUpdate ? `mural-update-${taskId}` : `mural-${taskId}`,
     vibrate: [150, 80, 150],
     data: { taskId, url: "./home.html" },
   };
@@ -1025,12 +1057,43 @@ function listenToNotifications() {
   );
 }
 
-function renderNotifications() {
-  const uid = currentUser?.uid;
+function getVisibleNotifications() {
   const muted = Array.isArray(currentProfile.mutedFrentes)
     ? currentProfile.mutedFrentes
     : [];
-  const visible = allNotifications.filter((n) => !muted.includes(n.frente));
+  const dismissed = Array.isArray(currentProfile.dismissedNotifs)
+    ? currentProfile.dismissedNotifs
+    : [];
+  return allNotifications.filter(
+    (n) => !muted.includes(n.frente) && !dismissed.includes(n.id),
+  );
+}
+
+function updateNotifSelectionUI(visibleList) {
+  const bar = $("notif-selection-bar");
+  const selectAllChk = $("notif-select-all");
+  const deleteBtn = $("btn-delete-selected-notifs");
+  if (!bar || !selectAllChk || !deleteBtn) return;
+
+  const visibleIds = visibleList.map((n) => n.id);
+  for (const id of Array.from(selectedNotifIds)) {
+    if (!visibleIds.includes(id)) selectedNotifIds.delete(id);
+  }
+
+  bar.classList.toggle("hidden", visibleList.length === 0);
+
+  const count = selectedNotifIds.size;
+  selectAllChk.checked =
+    visibleList.length > 0 && count === visibleList.length;
+  selectAllChk.indeterminate = count > 0 && count < visibleList.length;
+
+  deleteBtn.classList.toggle("hidden", count === 0);
+  deleteBtn.textContent = `Excluir (${count})`;
+}
+
+function renderNotifications() {
+  const uid = currentUser?.uid;
+  const visible = getVisibleNotifications();
   const unreadCount = visible.filter(
     (n) => !(n.readBy || []).includes(uid),
   ).length;
@@ -1044,6 +1107,8 @@ function renderNotifications() {
     sidebarAlertBadge.classList.toggle("hidden", unreadCount === 0);
   }
 
+  updateNotifSelectionUI(visible);
+
   const list = $("notif-list");
   if (!list) return;
 
@@ -1055,16 +1120,40 @@ function renderNotifications() {
   list.innerHTML = visible
     .map((n) => {
       const isRead = (n.readBy || []).includes(uid);
+      const isSelected = selectedNotifIds.has(n.id);
       return `
-        <div class="notif-card ${isRead ? "read" : ""}" data-id="${n.id}" data-task="${n.taskId || ""}">
-          <div class="notif-card-top">
-            <strong><span class="notif-dot"></span>${escapeHtml(n.title)}</strong>
-            <span class="notif-time">${escapeHtml(n.frente || "Geral")}</span>
+        <div class="notif-card ${isRead ? "read" : ""}" data-id="${escapeHtml(n.id)}" data-task="${escapeHtml(n.taskId || "")}">
+          <div class="notif-card-check-wrap">
+            <input
+              type="checkbox"
+              class="notif-select-check"
+              data-select-id="${escapeHtml(n.id)}"
+              aria-label="Selecionar alerta"
+              ${isSelected ? "checked" : ""}
+            />
           </div>
-          <p>${escapeHtml(n.message || "")}</p>
+          <div class="notif-card-content">
+            <div class="notif-card-top">
+              <strong><span class="notif-dot"></span>${escapeHtml(n.title)}</strong>
+              <span class="notif-time">${escapeHtml(n.frente || "Geral")}</span>
+            </div>
+            <p>${escapeHtml(n.message || "")}</p>
+          </div>
         </div>`;
     })
     .join("");
+
+  list.querySelectorAll(".notif-select-check").forEach((chk) => {
+    chk.addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+    chk.addEventListener("change", (e) => {
+      const id = chk.dataset.selectId;
+      if (e.target.checked) selectedNotifIds.add(id);
+      else selectedNotifIds.delete(id);
+      updateNotifSelectionUI(visible);
+    });
+  });
 
   list.querySelectorAll(".notif-card").forEach((card) => {
     card.addEventListener("click", async () => {
@@ -1087,10 +1176,59 @@ function renderNotifications() {
   });
 }
 
+on("notif-select-all", "change", (e) => {
+  const visible = getVisibleNotifications();
+  if (e.target.checked) {
+    visible.forEach((n) => selectedNotifIds.add(n.id));
+  } else {
+    selectedNotifIds.clear();
+  }
+  renderNotifications();
+});
+
+on("btn-delete-selected-notifs", "click", async () => {
+  const ids = Array.from(selectedNotifIds);
+  if (ids.length === 0) return;
+
+  const ok = await confirmAction(
+    `Excluir ${ids.length} ${ids.length === 1 ? "alerta" : "alertas"}?`,
+    isAdmin
+      ? "Os alertas selecionados serão removidos do Firestore."
+      : "Os alertas selecionados serão removidos da sua lista.",
+    { confirmText: "Excluir", destructive: true },
+  );
+  if (!ok) return;
+
+  try {
+    await withLoading("Excluindo alertas...", async () => {
+      if (isAdmin) {
+        await Promise.all(
+          ids.map((id) => deleteDoc(doc(db, "notificacoes", id))),
+        );
+      } else {
+        await setDoc(
+          doc(db, "shapers", currentUser.uid),
+          { dismissedNotifs: arrayUnion(...ids) },
+          { merge: true },
+        );
+        currentProfile.dismissedNotifs = Array.from(
+          new Set([...(currentProfile.dismissedNotifs || []), ...ids]),
+        );
+      }
+    });
+    selectedNotifIds.clear();
+    renderNotifications();
+    showToast("Alertas excluídos com sucesso!", "success");
+  } catch (err) {
+    console.error("Erro ao excluir alertas:", err);
+    showToast("Erro ao excluir alertas selecionados.", "error");
+  }
+});
+
 on("btn-clear-badge", "click", async () => {
   const uid = currentUser?.uid;
   if (!uid) return;
-  const unread = allNotifications.filter(
+  const unread = getVisibleNotifications().filter(
     (n) => !(n.readBy || []).includes(uid),
   );
   if (unread.length === 0) {
@@ -1165,6 +1303,98 @@ function renderAlertToggles() {
 }
 
 // 9. Perfil editável (com compressão automática de foto para o Firestore)
+function listenToShapers() {
+  if (!isAdmin) return;
+  const q = query(collection(db, "shapers"), orderBy("name", "asc"));
+  onSnapshot(
+    q,
+    (snapshot) => {
+      allShapers = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAdminMembersFilterOptions();
+      renderAdminMembersPanel();
+    },
+    (err) => {
+      console.error("Erro ao carregar membros:", err);
+    },
+  );
+}
+
+function renderAdminMembersFilterOptions() {
+  const select = $("admin-members-frente-filter");
+  if (!select) return;
+
+  const options = ["Todas", "Geral/Todos", ...allFrentes.map((f) => f.name)];
+  if (!options.includes(adminMembersFilter)) adminMembersFilter = "Todas";
+
+  select.innerHTML = options
+    .map(
+      (opt) =>
+        `<option value="${escapeHtml(opt)}">${opt === "Todas" ? "Todas as frentes" : escapeHtml(opt)}</option>`,
+    )
+    .join("");
+  select.value = adminMembersFilter;
+}
+
+on("admin-members-frente-filter", "change", (e) => {
+  adminMembersFilter = e.target.value || "Todas";
+  renderAdminMembersPanel();
+});
+
+function renderAdminMembersPanel() {
+  const list = $("admin-members-list");
+  if (!list || !isAdmin) return;
+
+  const filtered = allShapers.filter((member) => {
+    if (adminMembersFilter === "Todas") return true;
+    const frentes = Array.isArray(member.frentes) ? member.frentes : [];
+    return frentes.includes(adminMembersFilter);
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><p>Nenhum membro encontrado para esta frente.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered
+    .map((member) => {
+      const name = member.name || "Shaper BH";
+      const email = member.email || "Sem e-mail";
+      const isMemberAdmin =
+        email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const frentes =
+        Array.isArray(member.frentes) && member.frentes.length > 0
+          ? member.frentes
+          : ["Geral/Todos"];
+      const safePhoto = isSafeImageSrc(member.photoURL || "");
+      const avatarHtml = safePhoto
+        ? `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(name)}" />`
+        : escapeHtml(getInitials(name));
+
+      const chipsHtml = frentes
+        .map((f) => {
+          const isGeneral = f === "Geral/Todos" || f === "Geral";
+          return `<span class="member-frente-chip ${isGeneral ? "is-general" : ""}">${escapeHtml(f)}</span>`;
+        })
+        .join("");
+
+      return `
+        <div class="admin-member-card">
+          <div class="admin-member-top">
+            <div class="admin-member-avatar">${avatarHtml}</div>
+            <div class="admin-member-meta">
+              <strong>${escapeHtml(name)}</strong>
+              <span>${escapeHtml(email)}</span>
+            </div>
+            <span class="admin-member-role ${isMemberAdmin ? "is-admin" : ""}">
+              ${isMemberAdmin ? "Admin" : "Shaper"}
+            </span>
+          </div>
+          <div class="admin-member-frentes">${chipsHtml}</div>
+        </div>`;
+    })
+    .join("");
+}
+
 function renderProfileFrentesChecks() {
   const wrap = $("profile-frentes-checks");
   if (!wrap) return;

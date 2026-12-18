@@ -1256,3 +1256,226 @@ body {
   opacity: 0.75;
   cursor: not-allowed;
 }
+
+/* Barra de seleção e exclusão em Alertas */
+.notif-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.notif-section-header .micro-label {
+  margin-bottom: 0;
+}
+
+.notif-selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.notif-select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.notif-select-all-label input,
+.notif-select-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.btn-delete-selected {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn-delete-selected:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.notif-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notif-card-check-wrap {
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.notif-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Painel Admin: Membros e Frentes */
+.admin-members-panel {
+  margin-top: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.admin-members-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-members-header h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.admin-members-header p {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.admin-members-filter {
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.admin-members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-member-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: #fcfdff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-member-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-member-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.admin-member-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-member-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-member-meta strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-member-meta span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-member-role {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+
+.admin-member-role.is-admin {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.admin-member-frentes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.member-frente-chip {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--navy);
+  border: 1px solid var(--blue-border);
+}
+
+.member-frente-chip.is-general {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
+}

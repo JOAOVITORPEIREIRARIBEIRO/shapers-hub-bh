@@ -14,8 +14,8 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="home.css" />
-    <link rel="stylesheet" href="ui-feedback.css" />
+    <link rel="stylesheet" href="home.css?v=3" />
+    <link rel="stylesheet" href="ui-feedback.css?v=3" />
   </head>
   <body>
     <div
@@ -231,7 +231,22 @@
           </div>
 
           <div class="notif-section">
-            <span class="micro-label">RECENTES</span>
+            <div class="notif-section-header">
+              <span class="micro-label">RECENTES</span>
+              <div class="notif-selection-bar hidden" id="notif-selection-bar">
+                <label class="notif-select-all-label">
+                  <input type="checkbox" id="notif-select-all" />
+                  <span>Selecionar todos</span>
+                </label>
+                <button
+                  type="button"
+                  class="btn-delete-selected hidden"
+                  id="btn-delete-selected-notifs"
+                >
+                  Excluir (0)
+                </button>
+              </div>
+            </div>
             <div class="notif-list" id="notif-list"></div>
           </div>
 
@@ -320,6 +335,26 @@
             >
               Sair da conta
             </button>
+          </div>
+
+          <!-- Painel Admin: Membros e Frentes -->
+          <div id="admin-members-panel" class="admin-members-panel hidden">
+            <div class="admin-members-header">
+              <div>
+                <h3>Membros e Frentes</h3>
+                <p>
+                  Visão geral dos Shapers cadastrados e suas comunidades.
+                </p>
+              </div>
+              <select
+                id="admin-members-frente-filter"
+                class="admin-members-filter"
+                aria-label="Filtrar membros por frente"
+              >
+                <option value="Todas">Todas as frentes</option>
+              </select>
+            </div>
+            <div class="admin-members-list" id="admin-members-list"></div>
           </div>
         </section>
 
@@ -510,6 +545,6 @@
       </button>
     </nav>
 
-    <script type="module" src="home.js"></script>
+    <script type="module" src="home.js?v=3"></script>
   </body>
 </html>
