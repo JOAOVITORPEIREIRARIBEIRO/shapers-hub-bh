@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#142c72" />
     <title>Shapers Hub BH</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -208,6 +212,22 @@
           <div class="page-topbar no-back">
             <h2>Notificações</h2>
             <button class="btn-link" id="btn-clear-badge">Limpar badge</button>
+          </div>
+
+          <div class="device-notif-bar" id="device-notif-bar">
+            <div class="device-notif-info">
+              <strong>Notificações no dispositivo</strong>
+              <span id="device-notif-status"
+                >Receba alertas na hora quando um novo aviso for publicado.</span
+              >
+            </div>
+            <button
+              type="button"
+              class="btn-device-notif"
+              id="btn-enable-device-notif"
+            >
+              Ativar
+            </button>
           </div>
 
           <div class="notif-section">

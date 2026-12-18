@@ -434,11 +434,23 @@ function renderFrentesGrid() {
 }
 
 // 4. Escutar Mural em tempo real
+let muralInitialized = false;
+
 function listenToMural() {
   const q = query(collection(db, "mural"), orderBy("createdAt", "desc"));
   onSnapshot(
     q,
     (snapshot) => {
+      if (muralInitialized) {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            notifyNewMuralTask(change.doc.data(), change.doc.id);
+          }
+        });
+      } else {
+        muralInitialized = true;
+      }
+
       allTasks = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderMural();
       renderFrentesGrid();
@@ -863,6 +875,104 @@ on("frente-form", "submit", async (e) => {
 });
 
 // 8. Notificações
+function updateDeviceNotifUI() {
+  const bar = $("device-notif-bar");
+  const statusEl = $("device-notif-status");
+  const btn = $("btn-enable-device-notif");
+  if (!bar || !statusEl || !btn) return;
+
+  if (typeof Notification === "undefined") {
+    statusEl.textContent =
+      "Seu navegador não suporta notificações no dispositivo.";
+    btn.textContent = "Indisponível";
+    btn.disabled = true;
+    return;
+  }
+
+  const perm = Notification.permission;
+  btn.classList.toggle("is-granted", perm === "granted");
+
+  if (perm === "granted") {
+    statusEl.textContent =
+      "Ativadas! Você receberá alertas em tempo real neste dispositivo.";
+    btn.textContent = "✓ Ativadas";
+    btn.disabled = true;
+  } else if (perm === "denied") {
+    statusEl.textContent =
+      "Bloqueadas no navegador. Libere nas configurações do site.";
+    btn.textContent = "Bloqueadas";
+    btn.disabled = true;
+  } else {
+    statusEl.textContent =
+      "Receba alertas na hora quando um novo aviso for publicado.";
+    btn.textContent = "Ativar";
+    btn.disabled = false;
+  }
+}
+
+function notifyNewMuralTask(task, taskId) {
+  if (
+    typeof Notification === "undefined" ||
+    Notification.permission !== "granted"
+  ) {
+    return;
+  }
+  const muted = Array.isArray(currentProfile.mutedFrentes)
+    ? currentProfile.mutedFrentes
+    : [];
+  if (muted.includes(task.frente)) return;
+
+  const title = `Novo aviso • ${task.frente || "Geral"}`;
+  const body = `${task.title || "Nova tarefa"} — por ${task.author || "Admin"}`;
+
+  try {
+    const notif = new Notification(title, {
+      body,
+      icon: "./favicon.svg",
+      badge: "./favicon.svg",
+      tag: `mural-${taskId}`,
+    });
+
+    notif.onclick = () => {
+      window.focus();
+      openTaskDetails(taskId);
+      notif.close();
+    };
+  } catch (err) {
+    console.error("Erro ao disparar notificação nativa:", err);
+  }
+}
+
+on("btn-enable-device-notif", "click", async () => {
+  if (typeof Notification === "undefined") {
+    showToast("Navegador sem suporte a notificações.", "warning");
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    updateDeviceNotifUI();
+    if (permission === "granted") {
+      showToast("Notificações no dispositivo ativadas!", "success");
+    } else if (permission === "denied") {
+      showToast(
+        "Permissão negada. Você pode reativar nas configurações do navegador.",
+        "warning",
+      );
+    }
+  } catch (err) {
+    console.error("Erro ao solicitar permissão de notificação:", err);
+    showToast("Não foi possível ativar as notificações.", "error");
+  }
+});
+
+updateDeviceNotifUI();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((err) => {
+    console.warn("Falha ao registrar Service Worker:", err);
+  });
+}
+
 function listenToNotifications() {
   const q = query(collection(db, "notificacoes"), orderBy("createdAt", "desc"));
   onSnapshot(

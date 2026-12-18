@@ -1189,3 +1189,70 @@ body {
     display: none !important;
   }
 }
+
+/* Notificações nativas no dispositivo */
+.device-notif-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+
+.device-notif-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.device-notif-info strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.device-notif-info span {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.btn-device-notif {
+  flex-shrink: 0;
+  border: 1px solid var(--blue-border);
+  background: var(--blue-soft);
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn-device-notif:hover:not(:disabled) {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+}
+
+.btn-device-notif.is-granted {
+  background: var(--done-bg);
+  border-color: var(--done-border);
+  color: var(--done-text);
+  cursor: default;
+}
+
+.btn-device-notif:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
