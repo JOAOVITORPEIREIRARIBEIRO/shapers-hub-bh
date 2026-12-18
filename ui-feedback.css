@@ -1,0 +1,410 @@
+/* ==========================================================================
+   Shapers Hub BH — UI Feedback (Loading Overlay, Toasts, Confirm Modal)
+   ========================================================================== */
+
+/* 1. Global Loading Overlay */
+.sh-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(238, 244, 255, 0.88) 100%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    visibility 0.25s ease;
+}
+
+.sh-loading-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+}
+
+.sh-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.sh-loader-ring-wrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+}
+
+.sh-loader-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: shSpin 1.15s linear infinite;
+}
+
+.sh-loader-track {
+  fill: none;
+  stroke: rgba(31, 94, 255, 0.16);
+  stroke-width: 4;
+}
+
+.sh-loader-arc {
+  fill: none;
+  stroke: var(--blue, #1f5eff);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 120 220;
+}
+
+.sh-loader-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--navy, #142c72);
+  color: #ffffff;
+  font-family: "Inter", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 22px rgba(20, 44, 114, 0.28);
+  animation: shPulse 1.8s ease-in-out infinite;
+  user-select: none;
+}
+
+.sh-loading-text {
+  font-family: "Inter", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--navy, #142c72);
+  letter-spacing: -0.01em;
+  max-width: 260px;
+}
+
+@keyframes shSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 8px 22px rgba(20, 44, 114, 0.28);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 12px 28px rgba(31, 94, 255, 0.34);
+  }
+}
+
+/* 2. Toast Notifications */
+.sh-toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(370px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.sh-toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #e5e9f2;
+  box-shadow:
+    0 12px 30px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+  pointer-events: all;
+  opacity: 0;
+  transform: translateX(24px) scale(0.97);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sh-toast.is-visible {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.sh-toast.is-leaving {
+  opacity: 0;
+  transform: translateX(24px) scale(0.96);
+}
+
+.sh-toast-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+}
+
+.sh-toast-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sh-toast--success .sh-toast-icon {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.sh-toast--error .sh-toast-icon {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.sh-toast--warning .sh-toast-icon {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.sh-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.sh-toast-message {
+  font-family: "Inter", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #111827;
+  word-break: break-word;
+}
+
+.sh-toast-close {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 2px;
+  line-height: 1;
+  border-radius: 6px;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.sh-toast-close:hover {
+  color: #374151;
+  background: #f3f4f6;
+}
+
+.sh-toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  animation: shToastProgress var(--toast-duration, 3600ms) linear forwards;
+}
+
+.sh-toast--success .sh-toast-progress {
+  background: #10b981;
+}
+
+.sh-toast--error .sh-toast-progress {
+  background: #ef4444;
+}
+
+.sh-toast--warning .sh-toast-progress {
+  background: #f59e0b;
+}
+
+@keyframes shToastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Mobile: Toast centralizado na parte inferior */
+@media (max-width: 640px) {
+  .sh-toast-container {
+    top: auto;
+    bottom: 84px;
+    right: 50%;
+    transform: translateX(50%);
+    width: calc(100vw - 28px);
+    max-width: 400px;
+  }
+
+  .sh-toast {
+    transform: translateY(16px) scale(0.97);
+  }
+
+  .sh-toast.is-visible {
+    transform: translateY(0) scale(1);
+  }
+
+  .sh-toast.is-leaving {
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+/* 3. Custom Confirmation Modal */
+.sh-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.sh-confirm-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+}
+
+.sh-confirm-card {
+  width: 100%;
+  max-width: 410px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 24px;
+  border: 1px solid #e5e9f2;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+  transform: scale(0.94) translateY(8px);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sh-confirm-overlay.is-visible .sh-confirm-card {
+  transform: scale(1) translateY(0);
+}
+
+.sh-confirm-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.sh-confirm-icon.is-primary {
+  background: #eef4ff;
+  color: var(--blue, #1f5eff);
+}
+
+.sh-confirm-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sh-confirm-title {
+  font-family: "Inter", sans-serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 6px;
+}
+
+.sh-confirm-desc {
+  font-family: "Inter", sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #6b7280;
+  margin-bottom: 22px;
+}
+
+.sh-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.sh-confirm-btn {
+  flex: 1;
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-family: "Inter", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.sh-confirm-btn:active {
+  transform: scale(0.98);
+}
+
+.sh-confirm-btn--cancel {
+  background: #ffffff;
+  border-color: #e5e9f2;
+  color: #374151;
+}
+
+.sh-confirm-btn--cancel:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.sh-confirm-btn--danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.sh-confirm-btn--danger:hover {
+  background: #b91c1c;
+}
+
+.sh-confirm-btn--primary {
+  background: var(--navy, #142c72);
+  color: #ffffff;
+}
+
+.sh-confirm-btn--primary:hover {
+  background: var(--blue, #1f5eff);
+}

@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shapers Hub BH</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="ui-feedback.css" />
+  </head>
+  <body>
+    <div
+      id="sh-loading-overlay"
+      class="sh-loading-overlay is-visible"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="sh-loading-card">
+        <div class="sh-loader-ring-wrap" aria-hidden="true">
+          <svg class="sh-loader-svg" viewBox="0 0 84 84">
+            <circle class="sh-loader-track" cx="42" cy="42" r="36"></circle>
+            <circle class="sh-loader-arc" cx="42" cy="42" r="36"></circle>
+          </svg>
+          <div class="sh-loader-badge">GS</div>
+        </div>
+        <p class="sh-loading-text" id="sh-loading-text">Carregando...</p>
+      </div>
+    </div>
+    <div class="app-layout">
+      <!-- Sidebar Desktop -->
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="brand-badge">GS</div>
+          <div>
+            <strong>Shapers Hub</strong>
+            <span>Belo Horizonte</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button class="nav-item active" data-view="inicio">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"
+              />
+            </svg>
+            Início
+          </button>
+          <button class="nav-item" data-view="frentes">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            Frentes
+          </button>
+          <button class="nav-item" data-view="alertas">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            Alertas
+            <span class="nav-badge hidden" id="sidebar-alert-badge">0</span>
+          </button>
+          <button class="nav-item" data-view="perfil">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20a8 8 0 0 1 16 0" />
+            </svg>
+            Perfil
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button id="btn-logout-desktop" class="btn-logout">
+            Sair da conta
+          </button>
+        </div>
+      </aside>
+
+      <!-- Conteúdo Principal -->
+      <main class="main-content">
+        <!-- Top Header (visível na aba Início) -->
+        <header class="top-header" id="main-header">
+          <div class="greeting">
+            <span class="hub-label">Global Shapers BH</span>
+            <h1 id="user-greeting">Olá! 👋</h1>
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn" id="btn-bell" title="Notificações">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span class="bell-badge hidden" id="bell-badge">0</span>
+            </button>
+            <div class="avatar" id="user-avatar" title="Meu Perfil">GS</div>
+          </div>
+        </header>
+
+        <!-- VIEW 1: INÍCIO / MURAL -->
+        <section id="view-inicio" class="view-section">
+          <div class="stats-row">
+            <div class="stat-card stat-pending">
+              <strong id="count-pending">0</strong>
+              <span>Pendentes</span>
+            </div>
+            <div class="stat-card stat-urgent">
+              <strong id="count-urgent">0</strong>
+              <span>Urgentes</span>
+            </div>
+            <div class="stat-card stat-done">
+              <strong id="count-done">0</strong>
+              <span>Concluídas</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="filter-chips" id="filter-chips"></div>
+            <button class="btn-new-desktop hidden" id="btn-new-task-desktop">
+              + Novo aviso / tarefa
+            </button>
+          </div>
+
+          <div class="mural-feed" id="mural-feed"></div>
+        </section>
+
+        <!-- VIEW 2: DETALHES DA TAREFA (tela inteira, sem modal) -->
+        <section id="view-detalhes" class="view-section hidden">
+          <div class="page-topbar">
+            <button
+              class="btn-back"
+              id="btn-back-from-details"
+              aria-label="Voltar"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <h2>Detalhes da Tarefa</h2>
+            <button
+              class="btn-delete-topbar hidden"
+              id="btn-delete-from-details"
+              title="Excluir aviso"
+            >
+              Excluir
+            </button>
+          </div>
+
+          <div class="details-body" id="details-body">
+            <!-- Preenchido dinamicamente -->
+          </div>
+        </section>
+
+        <!-- VIEW 3: FRENTES / COMUNIDADES -->
+        <section id="view-frentes" class="view-section hidden">
+          <div class="section-header">
+            <div>
+              <h2>Frentes e Comunidades</h2>
+              <p>
+                Áreas e projetos ativos do Global Shapers BH (sincronizadas com
+                o cadastro).
+              </p>
+            </div>
+            <button class="btn-primary-inline hidden" id="btn-open-new-frente">
+              + Nova frente
+            </button>
+          </div>
+
+          <div class="frentes-grid" id="frentes-grid"></div>
+        </section>
+
+        <!-- VIEW 4: ALERTAS / NOTIFICAÇÕES -->
+        <section id="view-alertas" class="view-section hidden">
+          <div class="page-topbar no-back">
+            <h2>Notificações</h2>
+            <button class="btn-link" id="btn-clear-badge">Limpar badge</button>
+          </div>
+
+          <div class="notif-section">
+            <span class="micro-label">RECENTES</span>
+            <div class="notif-list" id="notif-list"></div>
+          </div>
+
+          <div class="notif-section">
+            <span class="micro-label">ALERTAS POR FRENTE</span>
+            <div class="toggle-list" id="frentes-toggle-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: PERFIL COMPLETO -->
+        <section id="view-perfil" class="view-section hidden">
+          <div class="page-topbar no-back">
+            <h2>Meu Perfil</h2>
+            <span class="role-badge hidden" id="profile-role-badge"
+              >Administrador</span
+            >
+          </div>
+
+          <div class="profile-panel">
+            <div class="profile-photo-area">
+              <div class="avatar avatar-xl" id="profile-avatar-preview">GS</div>
+              <div class="photo-actions">
+                <label class="btn-secondary-sm" for="profile-photo-file">
+                  Escolher foto
+                </label>
+                <input
+                  type="file"
+                  id="profile-photo-file"
+                  accept="image/*"
+                  class="hidden"
+                />
+                <span class="photo-hint"
+                  >JPG ou PNG. Atualizado automaticamente no Hub.</span
+                >
+              </div>
+            </div>
+
+            <form id="profile-form" class="form-stack">
+              <label class="field">
+                <span>Nome completo</span>
+                <input
+                  type="text"
+                  id="profile-name-input"
+                  placeholder="Seu nome"
+                  required
+                />
+              </label>
+
+              <label class="field">
+                <span>E-mail</span>
+                <input type="email" id="profile-email-input" disabled />
+              </label>
+
+              <label class="field">
+                <span>Telefone / WhatsApp</span>
+                <input
+                  type="tel"
+                  id="profile-phone-input"
+                  placeholder="(31) 99999-9999"
+                />
+              </label>
+
+              <div class="field">
+                <span>Minhas Frentes / Comunidades</span>
+                <div
+                  class="frentes-checkbox-grid"
+                  id="profile-frentes-checks"
+                ></div>
+              </div>
+
+              <div class="form-actions-row">
+                <button
+                  type="submit"
+                  class="btn-navy-full"
+                  id="btn-save-profile"
+                >
+                  Salvar alterações
+                </button>
+              </div>
+            </form>
+
+            <button
+              type="button"
+              class="btn-danger-outline"
+              id="btn-logout-profile"
+            >
+              Sair da conta
+            </button>
+          </div>
+        </section>
+
+        <!-- VIEW 6: CRIAR NOVO AVISO / TAREFA (Admin — aba inteira) -->
+        <section id="view-nova-tarefa" class="view-section hidden">
+          <div class="page-topbar">
+            <button
+              class="btn-back"
+              id="btn-cancel-nova-tarefa"
+              aria-label="Fechar"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+            <h2>Novo Aviso / Tarefa</h2>
+            <span class="topbar-spacer"></span>
+          </div>
+
+          <form id="task-form" class="form-page-card">
+            <label class="field">
+              <span>Título do aviso</span>
+              <input
+                type="text"
+                id="task-title"
+                placeholder="Ex: Enviar apresentação do projeto"
+                required
+              />
+            </label>
+
+            <label class="field">
+              <span>Descrição</span>
+              <textarea
+                id="task-desc"
+                rows="4"
+                placeholder="Explique rapidamente o que precisa ser feito..."
+                required
+              ></textarea>
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span>Frente / Comunidade</span>
+                <select id="task-frente"></select>
+              </label>
+
+              <label class="field">
+                <span>Prioridade</span>
+                <select id="task-priority">
+                  <option value="Normal">Normal</option>
+                  <option value="Urgente">Urgente</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span>Prazo</span>
+                <input type="date" id="task-deadline" required />
+              </label>
+
+              <label class="field">
+                <span>Link opcional</span>
+                <input type="url" id="task-link" placeholder="https://..." />
+              </label>
+            </div>
+
+            <label class="notify-box">
+              <input type="checkbox" id="task-notify" checked />
+              <span
+                >Disparar notificação para os membros desta frente assim que
+                publicar</span
+              >
+            </label>
+
+            <button type="submit" class="btn-navy-full" id="btn-save-task">
+              Publicar no Mural
+            </button>
+          </form>
+        </section>
+
+        <!-- VIEW 7: CRIAR NOVA FRENTE (Admin — aba inteira) -->
+        <section id="view-nova-frente" class="view-section hidden">
+          <div class="page-topbar">
+            <button
+              class="btn-back"
+              id="btn-cancel-nova-frente"
+              aria-label="Fechar"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+            <h2>Nova Frente / Comunidade</h2>
+            <span class="topbar-spacer"></span>
+          </div>
+
+          <form id="frente-form" class="form-page-card">
+            <label class="field">
+              <span>Nome da frente / comunidade</span>
+              <input
+                type="text"
+                id="frente-name"
+                placeholder="Ex.: Pessoas e Projetos, Impacto Social..."
+                required
+              />
+            </label>
+
+            <label class="field">
+              <span>Descrição (opcional)</span>
+              <textarea
+                id="frente-desc"
+                rows="4"
+                placeholder="Qual é o objetivo desta frente no Hub BH?"
+              ></textarea>
+            </label>
+
+            <button type="submit" class="btn-navy-full" id="btn-save-frente">
+              Salvar Frente / Comunidade
+            </button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <!-- Botão Flutuante (Admin Mobile) -->
+    <button class="fab hidden" id="fab-add" title="Adicionar">+</button>
+
+    <!-- Barra de Navegação Inferior (Mobile) -->
+    <nav class="bottom-nav">
+      <button class="bottom-item active" data-view="inicio">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"
+          />
+        </svg>
+        <span>Início</span>
+      </button>
+      <button class="bottom-item" data-view="frentes">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span>Frentes</span>
+      </button>
+      <button class="bottom-item" data-view="alertas">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span>Alertas</span>
+      </button>
+      <button class="bottom-item" data-view="perfil">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20a8 8 0 0 1 16 0" />
+        </svg>
+        <span>Perfil</span>
+      </button>
+    </nav>
+
+    <script type="module" src="home.js"></script>
+  </body>
+</html>

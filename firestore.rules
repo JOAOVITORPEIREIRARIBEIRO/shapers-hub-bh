@@ -1,0 +1,106 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helpers de Autenticação e Autorização
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == "ribeiro.joaovit123@gmail.com";
+    }
+
+    // Garante que um usuário comum no mural só altera doneBy/doneNames
+    // adicionando ou removendo exclusivamente o próprio UID.
+    function isOnlyUpdatingOwnAck() {
+      let oldDoneBy = resource.data.get('doneBy', []);
+      let newDoneBy = request.resource.data.doneBy;
+      let uid = request.auth.uid;
+
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['doneBy', 'doneNames'])
+        && newDoneBy is list
+        && request.resource.data.doneNames is list
+        && (
+          // Marcar como ciente/concluído (adiciona apenas o próprio UID)
+          (!(uid in oldDoneBy) && (uid in newDoneBy) && newDoneBy.hasAll(oldDoneBy) && newDoneBy.size() == oldDoneBy.size() + 1)
+          ||
+          // Desmarcar (remove apenas o próprio UID)
+          ((uid in oldDoneBy) && !(uid in newDoneBy) && oldDoneBy.hasAll(newDoneBy) && oldDoneBy.size() == newDoneBy.size() + 1)
+        );
+    }
+
+    // Garante que um usuário comum em notificacoes só altera readBy
+    // adicionando exclusivamente o próprio UID.
+    function isOnlyMarkingOwnRead() {
+      let oldReadBy = resource.data.get('readBy', []);
+      let newReadBy = request.resource.data.readBy;
+      let uid = request.auth.uid;
+
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+        && newReadBy is list
+        && newReadBy.hasAll(oldReadBy)
+        && (uid in newReadBy)
+        && newReadBy.size() <= oldReadBy.size() + 1;
+    }
+
+    // =========================================================================
+    // Coleção: shapers (Perfis dos membros)
+    // =========================================================================
+    match /shapers/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId)
+        && !request.resource.data.keys().hasAny(['admin', 'isAdmin', 'role'])
+        && (!('uid' in request.resource.data) || request.resource.data.uid == userId);
+
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['admin', 'isAdmin', 'role'])
+        && (!('uid' in request.resource.data) || request.resource.data.uid == userId);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Coleção: frentes (Áreas e Comunidades do Hub)
+    // =========================================================================
+    match /frentes/{frenteId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // Coleção: mural (Avisos e Tarefas)
+    // =========================================================================
+    match /mural/{taskId} {
+      allow read: if isAuthenticated();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isAuthenticated() && isOnlyUpdatingOwnAck());
+    }
+
+    // =========================================================================
+    // Coleção: notificacoes (Alertas do Hub)
+    // =========================================================================
+    match /notificacoes/{notifId} {
+      allow read: if isAuthenticated();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isAuthenticated() && isOnlyMarkingOwnRead());
+    }
+
+    // =========================================================================
+    // Bloqueio padrão para qualquer outra coleção/documento
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
