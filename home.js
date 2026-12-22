@@ -44,7 +44,12 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const ADMIN_EMAIL = "ribeiro.joaovit123@gmail.com";
+const ADMIN_EMAILS = [
+  "ribeiro.joaovit123@gmail.com",
+  "daniel.salgado.m.007@gmail.com",
+];
+const isAdminEmail = (email) =>
+  ADMIN_EMAILS.includes(String(email || "").trim().toLowerCase());
 
 let currentUser = null;
 let currentProfile = {};
@@ -167,7 +172,7 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   currentUser = user;
-  isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  isAdmin = isAdminEmail(user.email);
 
   try {
     const userSnap = await getDoc(doc(db, "shapers", user.uid));
@@ -1496,8 +1501,7 @@ function renderAdminMembersPanel() {
     .map((member) => {
       const name = member.name || "Shaper BH";
       const email = member.email || "Sem e-mail";
-      const isMemberAdmin =
-        email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const isMemberAdmin = isAdminEmail(email);
       const frentes =
         Array.isArray(member.frentes) && member.frentes.length > 0
           ? member.frentes
