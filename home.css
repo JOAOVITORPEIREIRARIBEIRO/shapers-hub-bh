@@ -1,21 +1,23 @@
 :root {
-  --bg: #f5f7fb;
+  --bg: #FAF9F2;
   --surface: #ffffff;
-  --navy: #142c72;
-  --blue: #1f5eff;
-  --blue-soft: #eef4ff;
-  --blue-border: #bfd6ff;
+  --navy: #2D539B;
+  --navy-hover: #4770AF;
+  --blue: #2D88C4;
+  --blue-soft: #eef3fa;
+  --blue-border: #b9cde8;
   --text: #111827;
   --muted: #6b7280;
   --border: #e5e9f2;
 
-  --urgent-bg: #fff8e6;
-  --urgent-border: #fde68a;
-  --urgent-text: #b45309;
+  --urgent-bg: #fdf6e7;
+  --urgent-border: #DEB33B;
+  --urgent-text: #9B511C;
 
-  --done-bg: #ecfdf5;
-  --done-border: #a7f3d0;
-  --done-text: #047857;
+  --done-bg: #edf7f0;
+  --done-border: #6AB55C;
+  --done-text: #1B5C34;
+  --done-mid: #268245;
 
   --danger: #dc2626;
   --radius: 18px;
@@ -244,8 +246,8 @@ body {
 }
 
 .stat-card.active-filter {
-  border-color: #1d4ed8;
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(45, 83, 155, 0.16);
 }
 
 .stat-card strong {
@@ -700,10 +702,14 @@ body {
 }
 
 .btn-navy-full:hover {
-  filter: brightness(1.08);
+  background: var(--navy-hover);
 }
 
 .btn-navy-full.is-done {
+  background: var(--done-mid);
+}
+
+.btn-navy-full.is-done:hover {
   background: var(--done-text);
 }
 

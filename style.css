@@ -1,11 +1,11 @@
 :root {
-  --bg-page: #ffffff;
-  --bg-subtle: #f1f5f9;
+  --bg-page: #FAF9F2;
+  --bg-subtle: #f2efe4;
   --border-color: #e2e8f0;
   --text-primary: #0f172a;
   --text-secondary: #64748b;
-  --primary: #1e3a8a;
-  --primary-hover: #172f73;
+  --primary: #2D539B;
+  --primary-hover: #4770AF;
   --radius-md: 12px;
 }
 

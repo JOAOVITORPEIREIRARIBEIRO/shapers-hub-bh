@@ -64,7 +64,7 @@
 
 .sh-loader-arc {
   fill: none;
-  stroke: var(--blue, #1f5eff);
+  stroke: var(--blue, #2D88C4);
   stroke-width: 4.5;
   stroke-linecap: round;
   stroke-dasharray: 120 220;
@@ -74,7 +74,7 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: var(--navy, #142c72);
+  background: var(--navy, #2D539B);
   color: #ffffff;
   font-family: "Inter", sans-serif;
   font-size: 1.15rem;
@@ -82,7 +82,7 @@
   letter-spacing: -0.02em;
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 22px rgba(20, 44, 114, 0.28);
+  box-shadow: 0 8px 22px rgba(45, 83, 155, 0.28);
   animation: shPulse 1.8s ease-in-out infinite;
   user-select: none;
 }
@@ -91,7 +91,7 @@
   font-family: "Inter", sans-serif;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--navy, #142c72);
+  color: var(--navy, #2D539B);
   letter-spacing: -0.01em;
   max-width: 260px;
 }
@@ -174,8 +174,8 @@
 }
 
 .sh-toast--success .sh-toast-icon {
-  background: #ecfdf5;
-  color: #059669;
+  background: #edf7f0;
+  color: #1B5C34;
 }
 
 .sh-toast--error .sh-toast-icon {
@@ -184,8 +184,8 @@
 }
 
 .sh-toast--warning .sh-toast-icon {
-  background: #fffbeb;
-  color: #d97706;
+  background: #fdf6e7;
+  color: #9B511C;
 }
 
 .sh-toast-body {
@@ -232,7 +232,7 @@
 }
 
 .sh-toast--success .sh-toast-progress {
-  background: #10b981;
+  background: #268245;
 }
 
 .sh-toast--error .sh-toast-progress {
@@ -240,7 +240,7 @@
 }
 
 .sh-toast--warning .sh-toast-progress {
-  background: #f59e0b;
+  background: #DA9230;
 }
 
 @keyframes shToastProgress {
@@ -401,10 +401,10 @@
 }
 
 .sh-confirm-btn--primary {
-  background: var(--navy, #142c72);
+  background: var(--navy, #2D539B);
   color: #ffffff;
 }
 
 .sh-confirm-btn--primary:hover {
-  background: var(--blue, #1f5eff);
+  background: var(--navy-hover, #4770AF);
 }
