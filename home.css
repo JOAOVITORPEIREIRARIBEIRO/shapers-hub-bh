@@ -19,7 +19,10 @@
   --done-text: #1B5C34;
   --done-mid: #268245;
 
-  --danger: #dc2626;
+  --danger: #9B511C;
+  --danger-soft: #fdf2ea;
+  --danger-border: #f0c9ad;
+  --orange: #D7722A;
   --radius: 18px;
   --shadow: 0 4px 18px rgba(17, 24, 39, 0.04);
 }
@@ -115,7 +118,7 @@ body {
   height: 19px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #ef4444;
+  background: var(--orange);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 700;
@@ -195,7 +198,7 @@ body {
 
 .btn-delete-topbar {
   border: none;
-  background: #fee2e2;
+  background: var(--danger-soft);
   color: var(--danger);
   padding: 8px 12px;
   border-radius: 10px;
@@ -761,7 +764,7 @@ body {
 }
 
 .btn-delete-icon:hover {
-  background: #fee2e2;
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -986,8 +989,8 @@ body {
 
 .btn-danger-outline {
   width: 100%;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
+  border: 1px solid var(--danger-border);
+  background: var(--danger-soft);
   color: var(--danger);
   padding: 12px;
   border-radius: 12px;
@@ -1147,7 +1150,7 @@ body {
 
   .nav-badge {
     margin-left: auto;
-    background: #ef4444;
+    background: var(--orange);
     color: #fff;
     font-size: 0.72rem;
     padding: 2px 7px;
@@ -1167,8 +1170,8 @@ body {
 
   .btn-logout:hover {
     color: var(--danger);
-    border-color: #fecaca;
-    background: #fef2f2;
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
   }
 
   .main-content {
@@ -1303,8 +1306,8 @@ body {
 }
 
 .btn-delete-selected {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
+  border: 1px solid var(--danger-border);
+  background: var(--danger-soft);
   color: var(--danger);
   font-family: inherit;
   font-size: 0.78rem;
@@ -1484,4 +1487,25 @@ body {
   background: #f1f5f9;
   color: #475569;
   border-color: #e2e8f0;
+}
+
+/* Atividade expirada / encerrada */
+.task-card.is-expired {
+  background: #fbfaf6;
+  border-color: #eadfce;
+  opacity: 0.9;
+}
+
+.tag-priority.expirada {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.btn-ack:disabled,
+.btn-navy-full:disabled {
+  background: #edeae0;
+  color: #6b7280;
+  border-color: #dfd9c8;
+  cursor: not-allowed;
+  filter: none;
 }

@@ -282,7 +282,12 @@ function openEditTaskForm(taskId) {
   if ($("task-desc")) $("task-desc").value = task.description || "";
   if ($("task-frente")) $("task-frente").value = task.frente || "Geral";
   if ($("task-priority")) $("task-priority").value = task.priority || "Normal";
-  if ($("task-deadline")) $("task-deadline").value = task.deadline || "";
+  if ($("task-deadline")) {
+    const rawDeadline = task.deadline || "";
+    $("task-deadline").value = /^\d{4}-\d{2}-\d{2}$/.test(rawDeadline)
+      ? `${rawDeadline}T23:59`
+      : rawDeadline;
+  }
   if ($("task-link")) $("task-link").value = task.link || "";
 
   const btn = $("btn-save-task");
@@ -338,7 +343,14 @@ function listenToFrentes() {
 function renderFrenteControls() {
   const filterChips = $("filter-chips");
   const taskFrenteSelect = $("task-frente");
-  const names = ["Todas", ...allFrentes.map((f) => f.name)];
+  const uniqueFrentes = Array.from(
+    new Set(
+      allFrentes
+        .map((f) => f.name)
+        .filter((n) => n && n !== "Todas" && n !== "Geral/Todos"),
+    ),
+  );
+  const names = ["Todas", ...uniqueFrentes];
 
   if (!names.includes(activeFrente)) activeFrente = "Todas";
 
@@ -486,6 +498,7 @@ function listenToMural() {
       allTasks = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderMural();
       renderFrentesGrid();
+      checkUpcomingDeadlines();
       if (isFirstSnapshot && pendingTaskIdFromUrl) {
         const targetId = pendingTaskIdFromUrl;
         pendingTaskIdFromUrl = null;
@@ -554,26 +567,34 @@ function renderMural() {
     .map((task) => {
       const doneBy = Array.isArray(task.doneBy) ? task.doneBy : [];
       const isDone = doneBy.includes(uid);
+      const isExpired = !isDone && isTaskExpired(task);
       const isUrgent = task.priority === "Urgente";
       const safeLink = task.link ? normalizeUrl(task.link) : "";
 
       const adminActions = isAdmin
         ? `
           <div class="admin-task-actions" style="display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #eef2f7;">
-            <button type="button" class="btn-edit-task" data-edit-id="${task.id}" style="flex:1;padding:7px 10px;border-radius:8px;border:none;background:#eff6ff;color:#1d4ed8;font-weight:600;cursor:pointer;">
+            <button type="button" class="btn-edit-task" data-edit-id="${task.id}" style="flex:1;padding:7px 10px;border-radius:8px;border:none;background:#eef3fa;color:#2D539B;font-weight:600;cursor:pointer;">
               ✏️ Editar
             </button>
-            <button type="button" class="btn-delete-task" data-delete-id="${task.id}" style="flex:1;padding:7px 10px;border-radius:8px;border:none;background:#fef2f2;color:#dc2626;font-weight:600;cursor:pointer;">
+            <button type="button" class="btn-delete-task" data-delete-id="${task.id}" style="flex:1;padding:7px 10px;border-radius:8px;border:none;background:#fdf2ea;color:#9B511C;font-weight:600;cursor:pointer;">
               🗑️ Excluir
             </button>
           </div>`
         : "";
 
+      const priorityLabel = isExpired
+        ? "⏰ Prazo encerrado"
+        : isUrgent
+          ? "• Urgente"
+          : "Normal";
+      const priorityClass = isExpired ? "expirada" : isUrgent ? "urgente" : "";
+
       return `
-        <article class="task-card ${isDone ? "is-done" : ""}" data-id="${task.id}">
+        <article class="task-card ${isDone ? "is-done" : ""} ${isExpired ? "is-expired" : ""}" data-id="${task.id}">
           <div class="task-top">
             <span class="tag-frente ${task.frente === "Geral" ? "geral" : ""}">${escapeHtml(task.frente || "Geral")}</span>
-            <span class="tag-priority ${isUrgent ? "urgente" : ""}">${isUrgent ? "• Urgente" : "Normal"}</span>
+            <span class="tag-priority ${priorityClass}">${priorityLabel}</span>
           </div>
 
           <h3>${escapeHtml(task.title)}</h3>
@@ -598,8 +619,8 @@ function renderMural() {
             <span>Por ${escapeHtml(task.author || "Admin")}</span>
           </div>
 
-          <button class="btn-ack ${isDone ? "done" : ""}" data-ack-id="${task.id}" data-done="${isDone}">
-            ${isDone ? "✓ Ciente / Concluído" : "Marcar como Ciente / Concluído"}
+          <button class="btn-ack ${isDone ? "done" : ""}" data-ack-id="${task.id}" data-done="${isDone}" ${isExpired ? "disabled" : ""}>
+            ${isDone ? "✓ Ciente / Concluído" : isExpired ? "⏰ Prazo encerrado" : "Marcar como Ciente / Concluído"}
           </button>
 
           ${adminActions}
@@ -660,6 +681,12 @@ async function deleteTaskWithConfirmation(
 }
 
 async function toggleTaskDone(taskId, alreadyDone) {
+  const task = allTasks.find((t) => t.id === taskId);
+  if (!alreadyDone && task && isTaskExpired(task)) {
+    showToast("O prazo desta atividade já foi encerrado.", "warning");
+    return;
+  }
+
   const uid = currentUser.uid;
   const displayName =
     currentProfile.name ||
@@ -700,6 +727,7 @@ function openTaskDetails(taskId) {
   const doneBy = Array.isArray(task.doneBy) ? task.doneBy : [];
   const doneNames = Array.isArray(task.doneNames) ? task.doneNames : [];
   const isDone = doneBy.includes(uid);
+  const isExpired = !isDone && isTaskExpired(task);
   const isUrgent = task.priority === "Urgente";
   const safeLink = task.link ? normalizeUrl(task.link) : "";
 
@@ -711,10 +739,17 @@ function openTaskDetails(taskId) {
     };
   }
 
+  const priorityLabel = isExpired
+    ? "⏰ Prazo encerrado"
+    : isUrgent
+      ? "• Urgente"
+      : "Normal";
+  const priorityClass = isExpired ? "expirada" : isUrgent ? "urgente" : "";
+
   body.innerHTML = `
     <div class="details-badges">
       <span class="tag-frente ${task.frente === "Geral" ? "geral" : ""}">${escapeHtml(task.frente || "Geral")}</span>
-      <span class="tag-priority ${isUrgent ? "urgente" : ""}">${isUrgent ? "• Urgente" : "Normal"}</span>
+      <span class="tag-priority ${priorityClass}">${priorityLabel}</span>
     </div>
 
     <h1 class="details-title">${escapeHtml(task.title)}</h1>
@@ -759,8 +794,8 @@ function openTaskDetails(taskId) {
       }
     </div>
 
-    <button class="btn-navy-full ${isDone ? "is-done" : ""}" id="btn-details-ack">
-      ${isDone ? "✓ Leitura confirmada / Concluído" : "Confirmar Leitura / Concluir"}
+    <button class="btn-navy-full ${isDone ? "is-done" : ""}" id="btn-details-ack" ${isExpired ? "disabled" : ""}>
+      ${isDone ? "✓ Leitura confirmada / Concluído" : isExpired ? "⏰ Prazo encerrado" : "Confirmar Leitura / Concluir"}
     </button>
 
     ${
@@ -947,6 +982,38 @@ function updateDeviceNotifUI() {
   }
 }
 
+function sendDeviceNotification(title, options, taskId) {
+  const showFallbackNotification = () => {
+    try {
+      const notif = new Notification(title, options);
+      notif.onclick = () => {
+        window.focus();
+        if (taskId) openTaskDetails(taskId);
+        notif.close();
+      };
+    } catch (err) {
+      console.error("Erro ao disparar notificação nativa (fallback):", err);
+    }
+  };
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        if (reg && typeof reg.showNotification === "function") {
+          return reg.showNotification(title, options);
+        }
+        showFallbackNotification();
+        return undefined;
+      })
+      .catch((err) => {
+        console.warn("Falha no showNotification via SW, usando fallback:", err);
+        showFallbackNotification();
+      });
+  } else {
+    showFallbackNotification();
+  }
+}
+
 function notifyNewMuralTask(task, taskId, { isUpdate = false } = {}) {
   if (
     typeof Notification === "undefined" ||
@@ -974,36 +1041,99 @@ function notifyNewMuralTask(task, taskId, { isUpdate = false } = {}) {
     data: { taskId, url: "./home.html" },
   };
 
-  const showFallbackNotification = () => {
-    try {
-      const notif = new Notification(title, options);
-      notif.onclick = () => {
-        window.focus();
-        openTaskDetails(taskId);
-        notif.close();
-      };
-    } catch (err) {
-      console.error("Erro ao disparar notificação nativa (fallback):", err);
-    }
-  };
+  sendDeviceNotification(title, options, taskId);
+}
 
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.ready
-      .then((reg) => {
-        if (reg && typeof reg.showNotification === "function") {
-          return reg.showNotification(title, options);
-        }
-        showFallbackNotification();
-        return undefined;
-      })
-      .catch((err) => {
-        console.warn("Falha no showNotification via SW, usando fallback:", err);
-        showFallbackNotification();
-      });
-  } else {
-    showFallbackNotification();
+const DEADLINE_NOTIF_STORAGE_KEY = "shaperDeadlineNotifs_v1";
+
+function getSentDeadlineNotifs() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(DEADLINE_NOTIF_STORAGE_KEY) || "{}",
+    );
+  } catch {
+    return {};
   }
 }
+
+function saveSentDeadlineNotifs(map) {
+  try {
+    localStorage.setItem(DEADLINE_NOTIF_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function checkUpcomingDeadlines() {
+  if (
+    !currentUser ||
+    typeof Notification === "undefined" ||
+    Notification.permission !== "granted"
+  ) {
+    return;
+  }
+
+  const uid = currentUser.uid;
+  const muted = Array.isArray(currentProfile.mutedFrentes)
+    ? currentProfile.mutedFrentes
+    : [];
+  const sentMap = getSentDeadlineNotifs();
+  const now = Date.now();
+  let changed = false;
+
+  allTasks.forEach((task) => {
+    const doneBy = Array.isArray(task.doneBy) ? task.doneBy : [];
+    if (doneBy.includes(uid)) return;
+    if (muted.includes(task.frente)) return;
+
+    const deadlineDate = parseDeadlineLocal(task.deadline);
+    if (!deadlineDate) return;
+
+    const msLeft = deadlineDate.getTime() - now;
+    if (msLeft <= 0) return;
+
+    const oneHourMs = 60 * 60 * 1000;
+    const twentyFourHoursMs = 24 * oneHourMs;
+
+    let windowKey = "";
+    if (msLeft <= oneHourMs) {
+      windowKey = `${task.id}_1h`;
+    } else if (msLeft <= twentyFourHoursMs) {
+      windowKey = `${task.id}_24h`;
+    } else {
+      return;
+    }
+
+    if (sentMap[windowKey]) return;
+
+    const title = `Prazo próximo • ${task.frente || "Geral"}`;
+    const body = `A atividade ${task.title || "sem título"} está acabando o prazo, conclua!`;
+    sendDeviceNotification(
+      title,
+      {
+        body,
+        icon: "./icon-192.png",
+        badge: "./icon-192.png",
+        tag: `deadline-${windowKey}`,
+        vibrate: [200, 100, 200],
+        data: { taskId: task.id, url: "./home.html" },
+      },
+      task.id,
+    );
+
+    sentMap[windowKey] = now;
+    if (windowKey.endsWith("_1h")) {
+      sentMap[`${task.id}_24h`] = now;
+    }
+    changed = true;
+  });
+
+  if (changed) {
+    saveSentDeadlineNotifs(sentMap);
+  }
+}
+
+setInterval(checkUpcomingDeadlines, 60 * 1000);
 
 on("btn-enable-device-notif", "click", async () => {
   if (typeof Notification === "undefined") {
@@ -1323,7 +1453,14 @@ function renderAdminMembersFilterOptions() {
   const select = $("admin-members-frente-filter");
   if (!select) return;
 
-  const options = ["Todas", "Geral/Todos", ...allFrentes.map((f) => f.name)];
+  const uniqueFrentes = Array.from(
+    new Set(
+      allFrentes
+        .map((f) => f.name)
+        .filter((n) => n && n !== "Todas" && n !== "Geral/Todos"),
+    ),
+  );
+  const options = ["Todas", ...uniqueFrentes];
   if (!options.includes(adminMembersFilter)) adminMembersFilter = "Todas";
 
   select.innerHTML = options
@@ -1599,13 +1736,54 @@ function normalizeUrl(url) {
   return "";
 }
 
+function parseDeadlineLocal(dateStr) {
+  if (!dateStr) return null;
+  const raw = String(dateStr).trim();
+
+  const dateTimeMatch = raw.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/,
+  );
+  if (dateTimeMatch) {
+    const [, y, m, d, hh, mm, ss = "0"] = dateTimeMatch;
+    return new Date(
+      Number(y),
+      Number(m) - 1,
+      Number(d),
+      Number(hh),
+      Number(mm),
+      Number(ss),
+      0,
+    );
+  }
+
+  const dateOnlyMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnlyMatch) {
+    const [, y, m, d] = dateOnlyMatch;
+    return new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59, 999);
+  }
+
+  return null;
+}
+
+function isTaskExpired(task) {
+  const deadlineDate = parseDeadlineLocal(task?.deadline);
+  if (!deadlineDate) return false;
+  return Date.now() > deadlineDate.getTime();
+}
+
 function formatDateBR(dateStr) {
   if (!dateStr) return "Sem prazo";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    const [y, m, d] = dateStr.split("-");
+  const raw = String(dateStr).trim();
+  const dtMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (dtMatch) {
+    const [, y, m, d, hh, mm] = dtMatch;
+    return `Até ${d}/${m}/${y} às ${hh}:${mm}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [y, m, d] = raw.split("-");
     return `Até ${d}/${m}/${y}`;
   }
-  return dateStr;
+  return raw;
 }
 
 function escapeHtml(str) {

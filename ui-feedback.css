@@ -179,8 +179,8 @@
 }
 
 .sh-toast--error .sh-toast-icon {
-  background: #fef2f2;
-  color: #dc2626;
+  background: #fdf2ea;
+  color: #9B511C;
 }
 
 .sh-toast--warning .sh-toast-icon {
@@ -236,7 +236,7 @@
 }
 
 .sh-toast--error .sh-toast-progress {
-  background: #ef4444;
+  background: #D7722A;
 }
 
 .sh-toast--warning .sh-toast-progress {
@@ -325,8 +325,8 @@
   display: grid;
   place-items: center;
   margin-bottom: 14px;
-  background: #fef2f2;
-  color: #dc2626;
+  background: #fdf2ea;
+  color: #9B511C;
 }
 
 .sh-confirm-icon.is-primary {
@@ -392,12 +392,12 @@
 }
 
 .sh-confirm-btn--danger {
-  background: #dc2626;
+  background: #9B511C;
   color: #ffffff;
 }
 
 .sh-confirm-btn--danger:hover {
-  background: #b91c1c;
+  background: #D7722A;
 }
 
 .sh-confirm-btn--primary {
